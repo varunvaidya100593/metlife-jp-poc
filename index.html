@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>MetLife Japan · Conversational AI POC (Kore.ai)</title>
+<style>
+:root{--blue:#0061a0;--blue2:#0090da;--green:#a4ce4e;--ink:#1f2a37;--mute:#6b7280;--line:#e5e9f0;--bg:#f4f7fb;--me:#e8f3fb}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",system-ui,-apple-system,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:#fff;border-bottom:1px solid var(--line);padding:12px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,var(--blue2),var(--green))}
+.brand b{font-size:16px;display:block}.brand small{color:var(--mute);font-size:11px}
+.pill{font-size:11px;color:var(--blue);background:#e8f3fb;border-radius:999px;padding:4px 10px;white-space:nowrap}
+main{max-width:1180px;margin:20px auto;padding:0 16px;display:grid;grid-template-columns:1fr 440px;gap:18px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+h1{font-size:20px;margin:0 0 6px}h2{font-size:14px;margin:0 0 10px;color:var(--blue)}
+p{font-size:13.5px;line-height:1.7;margin:6px 0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid #cfe3f3;background:#f5fafe;color:var(--blue);border-radius:999px;padding:7px 12px;font-size:12.5px;cursor:pointer}
+.chip:hover{background:#e3f1fb}
+.legend{font-size:12px;color:var(--mute);line-height:1.7}
+.legend b{color:var(--ink)}
+/* chat panel */
+.panel{background:#fff;border:1px solid var(--line);border-radius:16px;display:flex;flex-direction:column;height:calc(100vh - 110px);min-height:560px;position:sticky;top:16px;overflow:hidden}
+.ph{background:linear-gradient(90deg,var(--blue),var(--blue2));color:#fff;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ph .t{font-weight:600;font-size:14px}.ph .s{font-size:11px;opacity:.9}
+.dot{width:8px;height:8px;border-radius:50%;background:#bbb;display:inline-block;margin-right:6px;vertical-align:middle}
+.dot.on{background:#7CFC9A}.dot.busy{background:#ffd166}.dot.live{background:#ff6b6b;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.4}}
+.hbtn{background:rgba(255,255,255,.16);border:0;color:#fff;border-radius:999px;padding:7px 11px;font-size:12.5px;cursor:pointer}
+.hbtn:hover{background:rgba(255,255,255,.28)}.hbtn.red{background:#e5484d}.hidden{display:none!important}
+#feed{flex:1;overflow-y:auto;padding:14px;background:#fbfcfe}
+.msg{max-width:88%;margin:6px 0;padding:9px 12px;border-radius:14px;font-size:13.5px;line-height:1.65;white-space:pre-wrap;word-break:break-word}
+.msg.bot{background:#fff;border:1px solid var(--line);border-top-left-radius:4px}
+.msg.me{background:var(--me);margin-left:auto;border-top-right-radius:4px}
+.msg.sys{background:none;color:var(--mute);font-size:11.5px;text-align:center;max-width:100%;padding:2px}
+.msg.interim{opacity:.6;font-style:italic}
+.msg a{color:var(--blue2);word-break:break-all}
+.msg .who{display:block;font-size:10.5px;color:var(--mute);margin-bottom:2px}
+.qr{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.qr button{border:1px solid var(--blue2);background:#fff;color:var(--blue);border-radius:999px;padding:6px 12px;font-size:12.5px;cursor:pointer}
+.qr button:hover{background:#e8f3fb}
+.typing{display:inline-flex;gap:4px;padding:10px 12px}.typing i{width:6px;height:6px;border-radius:50%;background:#9aa7b4;animation:bl 1.2s infinite}
+.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}@keyframes bl{50%{opacity:.25}}
+.composer{border-top:1px solid var(--line);padding:10px;display:flex;gap:8px;align-items:center;background:#fff}
+#inp{flex:1;border:1px solid var(--line);border-radius:999px;padding:10px 14px;font-size:14px;outline:none}
+#inp:focus{border-color:var(--blue2)}
+.ib{width:40px;height:40px;border-radius:50%;border:0;cursor:pointer;font-size:17px;display:flex;align-items:center;justify-content:center}
+#micBtn{background:#eef5fb}#micBtn.live{background:#e5484d;color:#fff;animation:pulse 1.2s infinite}
+#sendBtn{background:var(--blue);color:#fff}
+.meter{height:3px;background:#eef2f7}.meter i{display:block;height:3px;width:0;background:var(--green);transition:width .1s}
+.vs{font-size:11px;color:var(--mute);padding:4px 14px 0;min-height:16px}
+.settings{position:absolute;right:12px;top:56px;width:300px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.12);padding:12px;font-size:12.5px;z-index:5}
+.settings input{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px;margin:6px 0}
+.settings .row{display:flex;justify-content:space-between;align-items:center;margin:8px 0}
+.settings button{border:1px solid var(--line);background:#f7f9fc;border-radius:8px;padding:6px 10px;cursor:pointer;font-size:12px}
+/* hide the click-to-call SDK's own orb; this page shows call state in the panel header */
+.demo-orb-wrap{position:fixed!important;left:-10000px!important;top:0!important;width:1px!important;height:1px!important;overflow:hidden!important;opacity:0!important;pointer-events:none!important}
+@media (max-width:900px){main{grid-template-columns:1fr}.panel{position:relative;height:78vh;top:0}.intro{order:2}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><div class="logo"></div><div><b>MetLife Japan · AI Assistant POC</b><small>Kore.ai Agent Platform · chat + voice · dev environment</small></div></div>
+  <span class="pill">POC test page · not the MetLife website</span>
+</header>
+
+<main>
+  <section class="intro">
+    <div class="card">
+      <h1>保険のご検討をサポートするAIアシスタント（POC）</h1>
+      <p>日本語・英語・日英混在でご質問いただけます。チャット、チャット内のマイク（音声入力）、または「📞 電話で話す」（クリック・トゥ・コール）からご利用ください。</p>
+      <p class="legend"><b>Chat</b>: Web SDK (headless) · <b>Mic 🎙</b>: Web SDK browser voice (realtime) · <b>📞 Call</b>: click-to-call over WebRTC → Kore VG voice channel (STT → agent → TTS). Use test data only: consultation and brochure requests are stored in the POC lead table.</p>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <h2>お試しください / Try these</h2>
+      <div class="chips" id="chips">
+        <span class="chip">マイフレキシィとは何ですか？</span>
+        <span class="chip">What is Sunny Garden Prime?</span>
+        <span class="chip">30歳男性のマイフレキシィの保険料は？</span>
+        <span class="chip">サニーガーデンプライムは何歳まで入れますか？</span>
+        <span class="chip">医療保険とがん保険の違いは？</span>
+        <span class="chip">自分に合う保険を教えて</span>
+        <span class="chip">サニーガーデンの為替レートは？</span>
+        <span class="chip">メットライフとライフネットどっちがいい？</span>
+        <span class="chip">資料請求をしたいです</span>
+        <span class="chip">I'd like to speak with an expert</span>
+        <span class="chip">ネットで申し込めますか？</span>
+        <span class="chip">住所変更したい（契約者です）</span>
+        <span class="chip">How can I make a claim?</span>
+        <span class="chip">どんな付帯サービスがありますか？</span>
+      </div>
+    </div>
+    <div class="card legend" style="margin-top:14px">
+      <b>Notes for testers</b><br>
+      · Each page load starts a new conversation (⚙ → New conversation).<br>
+      · Mic: allow microphone access when the browser asks. Speak Japanese or English.<br>
+      · Call: needs the voice channel number (⚙). A call is a separate voice session; the chat stays as it is.<br>
+      · Works on PC and smartphone browsers (Chrome, Edge, Safari).
+    </div>
+  </section>
+
+  <section class="panel" id="panel">
+    <div class="ph">
+      <div><div class="t"><span class="dot" id="dot"></span><span id="who">MetLife AIアシスタント</span></div><div class="s" id="st">接続中… / Connecting…</div></div>
+      <div style="display:flex;gap:6px">
+        <button class="hbtn click2CallBtn" id="callBtn" data-action="call" data-ui="orb" title="Call the voice agent (click-to-call)">📞 電話で話す</button>
+        <button class="hbtn hidden" id="muteBtn" title="Mute">🎙</button>
+        <button class="hbtn red hidden" id="endBtn" title="End call">終了</button>
+        <button class="hbtn" id="gear" title="Settings">⚙</button>
+      </div>
+    </div>
+    <div class="settings hidden" id="settings">
+      <b>Settings</b>
+      <div style="margin-top:8px">Voice channel number (click-to-call)</div>
+      <input id="botNum" placeholder="+1XXXXXXXXXX (Kore VG voice channel)">
+      <div class="row"><span>Session</span><span id="sess" style="color:#6b7280">—</span></div>
+      <div class="row"><button id="newSess">New conversation</button><button id="closeSet">Close</button></div>
+    </div>
+    <div class="meter"><i id="meter"></i></div>
+    <div id="feed" aria-live="polite"></div>
+    <div class="vs" id="vs"></div>
+    <div class="composer">
+      <button class="ib" id="micBtn" title="Voice input (browser mic)">🎙</button>
+      <input id="inp" placeholder="メッセージを入力 / Type a message" autocomplete="off">
+      <button class="ib" id="sendBtn" title="Send">➤</button>
+    </div>
+  </section>
+</main>
+
+<script src="https://agents.kore.ai/api/sdk/embed/script"></script>
+<script src="https://cdn.jsdelivr.net/gh/varunvaidya100593/dialog-axiata-demo@0782298f2bab5f119329861f14b0098bac1927bd/lib/ac_webrtc.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/gh/varunvaidya100593/dialog-axiata-demo@0782298f2bab5f119329861f14b0098bac1927bd/lib/click2call.umd.js" defer></script>
+<script>
+/* ---------- configuration (public Web SDK key; origin-restricted to this site) ---------- */
+const CFG = {
+  endpoint: "https://agents.kore.ai",
+  projectId: "01a2874c-0aa7-7284-bb5c-dbf31d10418a",
+  channelId: "01a2a162-7a4b-7b51-b485-e4eb5640efeb",
+  apiKey: "pk_7d88682714883d1d0cc9c71146c74b88ea340eafec83e993",
+};
+const qs = new URLSearchParams(location.search);
+const C2C = {
+  botNumber: qs.get("bot") || localStorage.getItem("ml_bot_number") || "",   // Kore VG voice channel number
+  sbc: qs.get("sbc") || "wss://savg-cusprd-sbc1.kore.ai:8443",
+  domain: qs.get("domain") || "ablprod.korevg.kore.ai",
+  botName: "MetLife AI Assistant",
+};
+if (qs.get("bot")) localStorage.setItem("ml_bot_number", qs.get("bot"));
+
+const $ = (id) => document.getElementById(id);
+let sdk = null, chat = null, voice = null, micLive = false, callLive = false, typingEl = null, interimEl = null;
+
+/* ---------- rendering ---------- */
+function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+function fmt(text) {
+  // escape, then linkify URLs and **bold**; newlines are kept by CSS pre-wrap
+  let h = esc(text);
+  h = h.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+  h = h.replace(/(https?:\/\/[^\s<)」』）、。]+)/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
+  return h;
+}
+function bubble(kind, text, who) {
+  hideTyping();
+  const d = document.createElement("div"); d.className = "msg " + kind;
+  d.innerHTML = (who ? `<span class="who">${esc(who)}</span>` : "") + (kind === "sys" ? esc(text) : fmt(text));
+  $("feed").appendChild(d); $("feed").scrollTop = $("feed").scrollHeight; return d;
+}
+function showTyping() { if (typingEl) return; typingEl = document.createElement("div"); typingEl.className = "msg bot typing"; typingEl.innerHTML = "<i></i><i></i><i></i>"; $("feed").appendChild(typingEl); $("feed").scrollTop = $("feed").scrollHeight; }
+function hideTyping() { if (typingEl) { typingEl.remove(); typingEl = null; } }
+function quickButtons(list) {
+  const w = document.createElement("div"); w.className = "qr";
+  list.forEach((q) => { const b = document.createElement("button"); b.textContent = q.label || q.title || q.id; b.onclick = () => { w.remove(); send(b.textContent); }; w.appendChild(b); });
+  $("feed").appendChild(w); $("feed").scrollTop = $("feed").scrollHeight;
+}
+function status(state, label) {
+  $("dot").className = "dot " + ({ ready: "on", busy: "busy", live: "live" }[state] || "");
+  $("st").textContent = label;
+}
+const READY = "オンライン · チャット / マイク / 電話";
+
+/* ---------- chat ---------- */
+async function send(text) {
+  text = String(text || "").trim(); if (!text || !chat) return;
+  bubble("me", text);
+  try { showTyping(); status("busy", "考え中… / Thinking…"); await chat.send(text); }
+  catch (e) { hideTyping(); bubble("sys", "送信できませんでした / Could not send: " + (e.message || e)); status("ready", READY); }
+}
+function onAssistant(m) {
+  if (!m || m.role !== "assistant") return;
+  const rc = m.richContent || m.rich_content || {};
+  const qr = rc.quick_replies || rc.quickReplies || [];
+  const text = (m.content || "").trim();
+  if (text) bubble("bot", text);
+  if (qr.length) quickButtons(qr);
+  hideTyping(); if (!micLive && !callLive) status("ready", READY);
+}
+
+/* ---------- browser mic: Web SDK voice (realtime) ---------- */
+function wireVoice(v) {
+  v.on("stateChange", ({ state }) => {
+    const L = { listening: "聞き取り中… / Listening", processing: "考え中… / Thinking", speaking: "応答中… / Speaking", connecting: "接続中… / Connecting" };
+    if (micLive) status("live", L[state] || "音声 / Voice");
+  });
+  v.on("transcription", ({ text, isFinal }) => {
+    if (isFinal || !text) return;
+    if (!interimEl) { interimEl = bubble("me", text); interimEl.classList.add("interim"); } else interimEl.innerHTML = fmt(text);
+  });
+  v.on("transcriptionFinal", ({ text }) => {
+    if (interimEl) { interimEl.remove(); interimEl = null; }
+    if (text && text.trim()) bubble("me", text.trim(), "🎙");
+  });
+  v.on("responseEnd", ({ text }) => { if (text && text.trim()) bubble("bot", text.trim(), "🔊"); });
+  v.on("volumeChange", ({ level }) => { $("meter").style.width = Math.min(100, Math.round((level || 0) * 140)) + "%"; });
+  v.on("micPermissionDenied", () => { stopMic(); bubble("sys", "マイクが許可されていません。ブラウザのアドレスバーから許可してください。/ Microphone permission denied."); });
+  v.on("error", ({ error }) => {
+    const msg = String((error && error.message) || error || "");
+    stopMic();
+    bubble("sys", /realtime|not configured/i.test(msg)
+      ? "ブラウザ音声（リアルタイム音声）はまだこの環境で設定されていません。「📞 電話で話す」をご利用ください。/ Browser voice is not configured yet for this deployment — use 📞 Call."
+      : "音声エラー / Voice error: " + msg);
+  });
+}
+async function startMic() {
+  if (callLive) { bubble("sys", "通話中はマイクを使えません / End the call first."); return; }
+  if (!voice) { try { voice = sdk.voice(); wireVoice(voice); } catch (e) { bubble("sys", "音声を初期化できません / Voice unavailable: " + (e.message || e)); return; } }
+  try {
+    micLive = true; $("micBtn").classList.add("live"); status("live", "接続中… / Connecting");
+    await voice.start();
+    bubble("sys", "🎙 音声モード開始（日本語・英語）。もう一度押すと終了します。/ Voice on — tap again to stop.");
+  } catch (e) { stopMic(); if (!/realtime|not configured/i.test(String(e && e.message || e))) bubble("sys", "音声を開始できません / Could not start voice: " + (e.message || e)); }
+}
+function stopMic() {
+  micLive = false; $("micBtn").classList.remove("live"); $("meter").style.width = "0";
+  try { voice && voice.stop && voice.stop(); } catch (_) {}
+  if (!callLive) status("ready", READY);
+}
+
+/* ---------- click-to-call: WebRTC SIP -> Kore VG voice channel (pipeline voice) ---------- */
+function applyC2C() {
+  const b = $("callBtn");
+  b.setAttribute("data-addresses", C2C.sbc); b.setAttribute("data-domain", C2C.domain);
+  b.setAttribute("data-botPhoneNumber", C2C.botNumber); b.setAttribute("data-botId", C2C.botNumber); b.setAttribute("data-botName", C2C.botName);
+  b.setAttribute("data-ctcContext", (sdk && sdk.getSessionId && sdk.getSessionId()) || "web");
+  $("botNum").value = C2C.botNumber;
+}
+function orbBtn(kind) { return document.querySelector(`.demo-orb-btn.${kind}`); }
+let callStart = 0, callTimer = null;
+function onCallStart() {
+  if (callLive) return; callLive = true; callStart = Date.now(); if (micLive) stopMic();
+  $("callBtn").classList.add("hidden"); $("endBtn").classList.remove("hidden"); $("muteBtn").classList.remove("hidden");
+  $("who").textContent = "MetLife AIアシスタント · 通話中";
+  bubble("sys", "📞 通話を開始しました（音声チャネル：音声認識 → AI → 音声合成）/ Call started");
+  callTimer = setInterval(() => {
+    const s = Math.floor((Date.now() - callStart) / 1000), t = `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+    const raw = (document.querySelector(".demo-orb-status") || {}).textContent || "";
+    status("live", `通話中 ${t} · ${/speak/i.test(raw) ? "応答中" : /connect|ring/i.test(raw) ? "接続中" : "聞き取り中"}`);
+  }, 500);
+}
+function onCallEnd() {
+  if (!callLive) return; callLive = false; clearInterval(callTimer);
+  $("callBtn").classList.remove("hidden"); $("endBtn").classList.add("hidden"); $("muteBtn").classList.add("hidden");
+  $("who").textContent = "MetLife AIアシスタント"; status("ready", READY); bubble("sys", "📞 通話を終了しました / Call ended");
+}
+new MutationObserver(() => { if (document.querySelector(".demo-orb-wrap")) onCallStart(); else onCallEnd(); }).observe(document.body, { childList: true, subtree: true });
+function callGuard(e) {
+  if (!C2C.botNumber) {
+    e.preventDefault(); e.stopImmediatePropagation(); $("settings").classList.remove("hidden"); $("botNum").focus();
+    bubble("sys", "電話をかけるには ⚙ で音声チャネルの番号を設定してください。/ Set the voice channel number in ⚙ to call.");
+  } else applyC2C();
+}
+
+/* ---------- boot ---------- */
+async function boot() {
+  const NS = window.AgentSDK; const SDK = NS && (NS.AgentSDK || NS);
+  if (typeof SDK !== "function") { status("", "SDK を読み込めません / SDK failed to load"); return; }
+  sdk = new SDK({ projectId: CFG.projectId, apiKey: CFG.apiKey, endpoint: CFG.endpoint, channelId: CFG.channelId, debug: false });
+  sdk.on && sdk.on("error", ({ error }) => bubble("sys", "接続エラー / Connection: " + ((error && error.message) || error)));
+  await sdk.connect();
+  chat = sdk.chat();
+  chat.on("message", onAssistant);
+  try { const sid = sdk.getSessionId && sdk.getSessionId(); if (sid) $("sess").textContent = "…" + String(sid).slice(-8); } catch (_) {}
+  status("ready", READY);
+  bubble("bot", "こんにちは。メットライフ生命の保険に関するご質問にお答えするAIアシスタントです。商品のご説明、資料請求やご相談のお申し込み、ご契約者さま向けのご案内などをお手伝いします。\nHello! Ask me in Japanese or English.");
+}
+
+/* ---------- events ---------- */
+$("sendBtn").onclick = () => { send($("inp").value); $("inp").value = ""; };
+$("inp").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) { send($("inp").value); $("inp").value = ""; } });
+$("chips").addEventListener("click", (e) => { const c = e.target.closest(".chip"); if (c) send(c.textContent); });
+$("micBtn").onclick = () => (micLive ? stopMic() : startMic());
+$("callBtn").addEventListener("click", callGuard, true);
+$("endBtn").onclick = () => { const b = orbBtn("hangup"); if (b) b.click(); else onCallEnd(); };
+$("muteBtn").onclick = () => { const b = orbBtn("mute"); if (!b) return; b.click(); $("muteBtn").textContent = $("muteBtn").textContent === "🔇" ? "🎙" : "🔇"; };
+$("gear").onclick = () => $("settings").classList.toggle("hidden");
+$("closeSet").onclick = () => $("settings").classList.add("hidden");
+$("newSess").onclick = () => location.reload();
+$("botNum").addEventListener("change", (e) => { C2C.botNumber = e.target.value.trim(); localStorage.setItem("ml_bot_number", C2C.botNumber); applyC2C(); });
+window.addEventListener("DOMContentLoaded", () => {
+  let n = 0; const w = setInterval(() => {
+    if (window.SavgClick2Call && window.SavgClick2Call.autoWireCallButtons) { applyC2C(); window.SavgClick2Call.autoWireCallButtons({ allowUISelection: true }); clearInterval(w); }
+    else if (++n > 80) { clearInterval(w); bubble("sys", "通話ライブラリを読み込めませんでした（チャットは利用できます）/ Click-to-call library failed to load."); }
+  }, 100);
+});
+boot().then(applyC2C).catch((e) => { status("", "未接続 / Not connected"); bubble("sys", "接続できませんでした / Could not connect: " + (e.message || e)); });
+</script>
+</body>
+</html>
